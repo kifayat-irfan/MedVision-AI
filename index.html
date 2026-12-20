@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedVision AI — Medical Scan Analysis (Educational Demo)</title>
+<meta name="description" content="MedVision AI by Kifayat Irfan: four trained CNNs running entirely in your browser — brain MRI, skin lesions, breast ultrasound and chest X-ray. Educational demo, not a medical device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M10 34h12l5-14 8 24 6-16 4 6h9' stroke='%232dd4bf' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#070d18; --bg2:#0b1220; --card:#0e1729; --card2:#111e35; --line:#1c2b47;
+  --text:#e8eef8; --muted:#93a5c4; --faint:#64769a;
+  --teal:#2dd4bf; --cyan:#38bdf8; --violet:#a78bfa; --amber:#fbbf24; --rose:#fb7185;
+  --grad:linear-gradient(92deg,#2dd4bf,#38bdf8 55%,#a78bfa);
+  --r:18px; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(1100px 520px at 85% -10%,rgba(56,189,248,.16),transparent 60%),
+  radial-gradient(900px 500px at -10% 0%,rgba(45,212,191,.12),transparent 55%),var(--bg);
+  color:var(--text);font:16px/1.55 "Inter","Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
+a{color:var(--cyan);text-decoration:none}
+.wrap{max-width:1220px;margin:0 auto;padding:0 20px 70px}
+header.top{display:flex;align-items:center;gap:14px;padding:22px 0 6px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .mark{width:46px;height:46px;border-radius:13px;background:var(--bg2);border:1px solid var(--line);
+  display:grid;place-items:center;box-shadow:var(--shadow)}
+.logo h1{font-size:23px;letter-spacing:.2px}
+.logo h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;color:var(--muted);font-size:12.5px;font-weight:500}
+.top .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:rgba(14,23,41,.75);
+  padding:7px 13px;border-radius:999px;font-size:12.5px;color:var(--muted);font-weight:600}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+.disclaimer{margin:16px 0 0;border:1px solid rgba(251,191,36,.4);background:linear-gradient(90deg,rgba(251,191,36,.12),rgba(251,191,36,.04));
+  border-radius:14px;padding:12px 16px;font-size:13.5px;color:#fde68a;display:flex;gap:10px;align-items:flex-start}
+.disclaimer b{color:#fbbf24}
+.hero{padding:34px 0 8px;max-width:820px}
+.hero h2{font-size:clamp(30px,4.6vw,48px);line-height:1.12;letter-spacing:-.5px}
+.hero h2 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);margin-top:14px;font-size:17px;max-width:700px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:140px}
+.stat b{font-size:20px;display:block}
+.stat span{color:var(--faint);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;margin-top:26px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:var(--r);box-shadow:var(--shadow)}
+.rail{padding:16px;position:sticky;top:16px}
+@media(max-width:900px){.rail{position:static}}
+.rail h3,.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--faint);margin-bottom:12px}
+.mod{display:flex;gap:12px;width:100%;text-align:left;background:transparent;border:1px solid transparent;
+  border-radius:14px;padding:12px;cursor:pointer;color:var(--text);font:inherit;transition:.18s}
+.mod:hover{background:rgba(56,189,248,.06)}
+.mod.active{background:rgba(45,212,191,.09);border-color:rgba(45,212,191,.45)}
+.mod .ic{width:42px;height:42px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:20px;
+  background:var(--bg2);border:1px solid var(--line)}
+.mod b{font-size:15px;display:block}
+.mod small{color:var(--muted);font-size:12px;display:block;line-height:1.35}
+.mod .acc{margin-left:auto;flex:none;font-size:11.5px;font-weight:700;color:var(--teal);
+  border:1px solid rgba(45,212,191,.4);padding:3px 8px;border-radius:999px;height:fit-content}
+.mod .acc.na{color:var(--amber);border-color:rgba(251,191,36,.4)}
+.rail .note{color:var(--faint);font-size:12px;margin-top:12px;line-height:1.5}
+.panel{padding:22px}
+.drop{border:2px dashed #2a3d63;border-radius:16px;padding:34px 20px;text-align:center;cursor:pointer;
+  transition:.18s;background:rgba(7,13,24,.45)}
+.drop:hover,.drop.over{border-color:var(--teal);background:rgba(45,212,191,.06)}
+.drop .big{font-size:38px}
+.drop b{display:block;font-size:17px;margin-top:8px}
+.drop span{color:var(--muted);font-size:13.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.btn{background:var(--grad);color:#04121a;border:0;font:inherit;font-weight:700;font-size:14.5px;
+  padding:11px 20px;border-radius:12px;cursor:pointer;transition:.15s}
+.btn:hover{filter:brightness(1.08)} .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--cyan)}
+.sample{display:flex;align-items:center;gap:9px;background:var(--bg2);border:1px solid var(--line);
+  border-radius:12px;padding:7px 13px 7px 7px;cursor:pointer;color:var(--text);font:inherit;font-size:13px;font-weight:600}
+.sample img{width:38px;height:38px;object-fit:cover;border-radius:8px}
+.sample:hover{border-color:var(--teal)}
+.progress{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.status{color:var(--muted);font-size:13.5px;margin-top:10px;min-height:20px}
+.status.err{color:var(--rose)}
+.results{display:none;margin-top:22px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.res-grid{grid-template-columns:1fr}}
+.viewer{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:1}
+.viewer img,.viewer canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.viewer canvas{opacity:.85;mix-blend-mode:screen}
+.viewer .tag{position:absolute;left:10px;bottom:10px;background:rgba(4,10,20,.82);border:1px solid var(--line);
+  font-size:11px;padding:4px 9px;border-radius:999px;color:var(--muted);z-index:2}
+.verdict{border:1px solid rgba(45,212,191,.4);background:rgba(45,212,191,.07);border-radius:16px;padding:16px 18px}
+.verdict small{color:var(--faint);text-transform:uppercase;letter-spacing:1px;font-size:11px;font-weight:700}
+.verdict .lab{font-size:26px;font-weight:800;line-height:1.2;margin:4px 0}
+.verdict .conf{color:var(--teal);font-weight:700}
+.bars{margin-top:16px;display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;font-size:13px}
+@media(max-width:520px){.bar{grid-template-columns:104px 1fr 46px}}
+.bar .nm{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.top .nm{color:var(--text);font-weight:700}
+.bar .track{display:block;height:9px;background:var(--bg2);border-radius:99px;overflow:hidden}
+.bar .fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#155e75,var(--cyan));width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.bar.top .fill{background:var(--grad)}
+.bar .pc{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bar.top .pc{color:var(--teal);font-weight:700}
+.meta{color:var(--faint);font-size:12.5px;margin-top:14px;line-height:1.6}
+.report{margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:18px}
+.report pre{white-space:pre-wrap;font:13.5px/1.65 ui-monospace,Menlo,Consolas,monospace;color:#c9d6ee}
+.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:26px}
+.mcard{padding:20px}
+.mcard .ic{font-size:26px}
+.mcard h4{margin:10px 0 4px;font-size:16.5px}
+.mcard p{color:var(--muted);font-size:13.5px}
+.mcard .m{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:11.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted)}
+.chip b{color:var(--teal)}
+.how{margin-top:26px;padding:22px}
+.how ol{margin:6px 0 0 20px;color:var(--muted);display:grid;gap:7px;font-size:14.5px}
+.how b{color:var(--text)}
+footer{margin-top:34px;color:var(--faint);font-size:13px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--teal);
+  border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:7px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media print{body{background:#fff;color:#000}.rail,.drop,.row,.models,.how,footer,.hero,.stats,.top .pill{display:none!important}
+ .card{box-shadow:none;border-color:#ccc}.report{background:#fff}.report pre{color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">
+      <div class="mark"><svg width="28" height="28" viewBox="0 0 64 64"><path d="M6 34h13l5-15 8 26 6-17 4 6h16" stroke="#2dd4bf" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><h1>MedVision <span>AI</span></h1><small>by Kifayat Irfan · medical scan analysis</small></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill"><span class="dot"></span>100% in-browser inference — your image never leaves this device</span>
+  </header>
+
+  <div class="disclaimer">⚠️<div><b>Educational demo — not a medical device, not a diagnosis.</b>
+  Predictions come from student-trained CNNs and can be wrong. Never use this for clinical decisions;
+  always consult a qualified healthcare professional.</div></div>
+
+  <section class="hero">
+    <h2>Four trained neural networks.<br><span>Zero servers. Zero waiting rooms.</span></h2>
+    <p>Upload a scan and the real model runs locally in your browser (ONNX Runtime Web) —
+    no upload, no queue, no sleep screen. Each modality routes to its own trained CNN with
+    test-time augmentation and an occlusion-saliency explanation.</p>
+    <div class="stats">
+      <div class="stat"><b>4</b><span>Trained CNNs</span></div>
+      <div class="stat"><b>92.0%</b><span>Brain MRI test acc.</span></div>
+      <div class="stat"><b>85.07%</b><span>Skin test acc.</span></div>
+      <div class="stat"><b>79.13%</b><span>Ultrasound test acc.</span></div>
+      <div class="stat"><b>112k</b><span>Chest X-ray training imgs</span></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="card rail">
+      <h3>1 · Choose modality</h3>
+      <div id="mods"></div>
+      <p class="note">Models download once per modality (lazy-loaded, then browser-cached).
+      Sizes are int8-quantized ONNX. CT assist from the original app needs a server-side
+      vision-language key, so it is honestly marked unavailable here — no fake output.</p>
+    </aside>
+
+    <main class="card panel">
+      <h3>2 · Add a scan</h3>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Upload scan image">
+        <div class="big">🩻</div>
+        <b id="dropTitle">Drag &amp; drop your scan here</b>
+        <span>or click to browse · JPG / PNG · processed locally, never uploaded</span>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="row">
+        <button class="sample" id="sampleBtn"><img id="sampleImg" alt="">Try a synthetic sample</button>
+        <button class="btn" id="runBtn" disabled>Analyse scan</button>
+        <button class="btn ghost" id="clearBtn" disabled>Clear</button>
+      </div>
+      <div class="progress" id="prog"><i id="progFill"></i></div>
+      <p class="status" id="status">Pick a modality, then add an image or use the synthetic sample.</p>
+
+      <section class="results" id="results">
+        <h3 style="margin-top:6px">3 · Result</h3>
+        <div class="res-grid">
+          <div>
+            <div class="viewer">
+              <img id="viewImg" alt="Uploaded scan">
+              <canvas id="heat" width="224" height="224"></canvas>
+              <span class="tag" id="heatTag">Occlusion saliency — regions the model relied on most</span>
+            </div>
+            <div class="row">
+              <button class="btn ghost" id="heatToggle">Hide heatmap</button>
+            </div>
+            <p class="meta" id="heatNote"></p>
+          </div>
+          <div>
+            <div class="verdict">
+              <small>Top prediction · educational only</small>
+              <div class="lab" id="verdictLab">—</div>
+              <div><span class="conf" id="verdictConf"></span> <span style="color:var(--muted)" id="verdictSub"></span></div>
+            </div>
+            <div class="bars" id="bars"></div>
+            <p class="meta" id="runMeta"></p>
+          </div>
+        </div>
+        <div class="report">
+          <h3>Structured report (grounded in the CNN output above)</h3>
+          <pre id="reportText"></pre>
+          <div class="row">
+            <button class="btn ghost" id="dlTxt">Download report (.txt)</button>
+            <button class="btn ghost" onclick="window.print()">Print / save PDF</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <section class="models" id="modelCards"></section>
+
+  <section class="card how">
+    <h3>How this works — honestly</h3>
+    <ol>
+      <li><b>Real models, converted:</b> the exact PyTorch CNNs from the
+        <a href="https://github.com/kifayat-irfan/MedVision-AI" target="_blank" rel="noopener">MedVision-AI repo</a>
+        were exported to ONNX and int8 weight-quantized; predictions were verified against the
+        original PyTorch models before deployment.</li>
+      <li><b>Same recipe as the original app:</b> ImageNet normalization, Shades-of-Gray colour
+        constancy for skin, test-time augmentation (skin ×5, ultrasound ×4) and the val-locked
+        contested-zone threshold (t = 0.40) for melanoma vs nevus.</li>
+      <li><b>Explanation:</b> occlusion saliency — the image is re-scored with each region masked;
+        brighter = masking it changed the prediction more. This is <b>not</b> Grad-CAM
+        (the original Streamlit app has true Grad-CAM server-side).</li>
+      <li><b>Privacy:</b> inference runs in your browser via ONNX Runtime Web (WASM/WebGPU).
+        Your image is never sent anywhere.</li>
+      <li><b>Limits:</b> student-trained models on public datasets; accuracy figures are the
+        repo-verified test-set numbers shown on each card — nothing inflated.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>MedVision AI · built by <b>Kifayat Irfan</b> · educational demo, not a medical device</span>
+    <span><a href="https://github.com/kifayat-irfan/MedVision-AI" target="_blank" rel="noopener">Source repo</a></span>
+  </footer>
+</div>
+
+<script src="vendor/ort.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MODS = {
+  brain:{icon:"🧠",name:"Brain MRI",model:"MobileNetV3-Small",data:"Brain tumor MRI · 5,369 images",
+    acc:"92.0%",accNote:"92.0% test accuracy",file:"models/brain.int8.onnx",sample:"samples/brain.jpg",
+    classes:["Glioma","Meningioma","No tumor","Pituitary tumor"],tta:["id"],kind:"softmax",
+    hint:"Axial brain MRI slice (JPG/PNG)"},
+  skin:{icon:"🔬",name:"Skin / Dermatology",model:"ConvNeXt-Tiny",data:"HAM10000 · 10,015 dermatoscopic images",
+    acc:"85.07%",accNote:"85.07% test accuracy (TTA ×5, contested t=0.40; macro F1 0.7574, melanoma recall 0.7027)",
+    file:"models/skin.int8.onnx",sample:"samples/skin.jpg",kind:"softmax",sog:true,
+    classes:["Actinic keratosis / Bowen's disease","Basal cell carcinoma","Benign keratosis",
+             "Dermatofibroma","Melanoma","Melanocytic nevus","Vascular lesion"],
+    tta:["id","h","v","hv","r90"],contested:{mel:4,nv:5,t:0.40},
+    hint:"Dermatoscopic skin-lesion photo (JPG/PNG)"},
+  us:{icon:"🩻",name:"Breast Ultrasound",model:"EfficientNet-B0",data:"BUSI · 780 ultrasound images",
+    acc:"79.13%",accNote:"79.13% test accuracy (4-way TTA; macro F1 0.7804, malignant recall 0.6774)",
+    file:"models/us.int8.onnx",sample:"samples/us.jpg",kind:"softmax",
+    classes:["Benign lesion","Malignant lesion","Normal tissue"],tta:["id","h","v","hv"],
+    hint:"Breast ultrasound frame (JPG/PNG)"},
+  cxr:{icon:"🫁",name:"Chest X-ray",model:"DenseNet121",data:"NIH ChestX-ray14 · 112,120 images (pretrained)",
+    acc:"14 findings",accNote:"14 pathology scores (sigmoid, multi-label) — pretrained model, no single accuracy claimed",
+    file:"models/cxr.int8.onnx",sample:"samples/cxr.jpg",kind:"sigmoid",gray:true,outDim:18,
+    classes:["Atelectasis","Consolidation","Infiltration","Pneumothorax","Edema","Emphysema",
+             "Fibrosis","Effusion","Pneumonia","Pleural Thickening","Cardiomegaly","Nodule","Mass","Hernia"],
+    tta:["id"],hint:"Frontal chest X-ray (JPG/PNG)"},
+  ct:{icon:"🧬",name:"CT Scan",model:"Vision-language assist",data:"No trained CNN for CT in this project",
+    acc:"Unavailable",accNote:"",file:null,sample:null,classes:[],tta:[],kind:"none",
+    hint:"CT assist needs a server-side AI key — unavailable in this static demo"}
+};
+let cur = "brain", imgEl = null, imgName = "", sessions = {}, lastResult = null;
+
+function renderMods(){
+  $("mods").innerHTML = Object.entries(MODS).map(([k,m])=>`
+    <button class="mod ${k===cur?'active':''}" data-k="${k}">
+      <span class="ic">${m.icon}</span>
+      <span><b>${m.name}</b><small>${m.model} · ${m.data}</small></span>
+      <span class="acc ${m.file?'':'na'}">${m.acc}</span>
+    </button>`).join("");
+  document.querySelectorAll(".mod").forEach(b=>b.onclick=()=>selectMod(b.dataset.k));
+  $("modelCards").innerHTML = Object.values(MODS).filter(m=>m.file).map(m=>`
+    <article class="card mcard"><div class="ic">${m.icon}</div><h4>${m.name}</h4>
+      <p>${m.model} trained on ${m.data}. Runs fully in your browser.</p>
+      <div class="m"><span class="chip">Test accuracy <b>${m.acc}</b></span>
+      <span class="chip">${m.classes.length} classes</span>
+      <span class="chip">TTA ×${m.tta.length}</span></div></article>`).join("");
+}
+function selectMod(k){
+  cur = k; renderMods();
+  const m = MODS[k];
+  $("dropTitle").textContent = m.file ? `Drag & drop — ${m.hint}` : "CT assist unavailable in this demo";
+  $("sampleBtn").style.display = m.sample ? "" : "none";
+  if(m.sample) $("sampleImg").src = m.sample;
+  $("runBtn").disabled = !m.file || !imgEl;
+  setStatus(m.file ? `${m.name} selected. ${m.accNote}.` :
+    "The original app routes CT to a vision-language model behind a server key. " +
+    "This static site has no server and never embeds keys, so CT is disabled rather than faked. " +
+    "Pick another modality to run a real CNN.");
+  $("results").style.display = "none";
+}
+function setStatus(t, err){ const s=$("status"); s.innerHTML=t; s.className="status"+(err?" err":""); }
+function setProg(p){ $("prog").style.display = p==null?"none":"block";
+  if(p!=null) $("progFill").style.width = Math.round(p*100)+"%"; }
+
+async function loadSession(key){
+  if(sessions[key]) return sessions[key];
+  const m = MODS[key];
+  setStatus(`<span class="spin"></span>Downloading ${m.name} model (one-time, then cached)…`);
+  const res = await fetch(m.file);
+  if(!res.ok) throw new Error("Model download failed ("+res.status+")");
+  const total = +res.headers.get("content-length") || 0;
+  const reader = res.body.getReader(); const chunks=[]; let got=0;
+  for(;;){ const {done,value} = await reader.read(); if(done) break;
+    chunks.push(value); got+=value.length; if(total) setProg(got/total); }
+  setProg(null);
+  const buf = new Uint8Array(got); let off=0;
+  for(const c of chunks){ buf.set(c,off); off+=c.length; }
+  ort.env.wasm.wasmPaths = new URL("vendor/", location.href).href;
+  ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency||1);
+  let sess=null;
+  // WebGPU only when a real adapter answers quickly; WASM is the reliable path.
+  try{
+    if(navigator.gpu){
+      const adapter=await Promise.race([navigator.gpu.requestAdapter(),
+        new Promise(r=>setTimeout(()=>r(null),2500))]);
+      if(adapter) sess=await Promise.race([
+        ort.InferenceSession.create(buf.buffer,{executionProviders:["webgpu"]}),
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error("webgpu timeout")),20000))]);
+    }
+  }catch(e){ sess=null; }
+  if(!sess) sess=await ort.InferenceSession.create(buf.buffer,{executionProviders:["wasm"]});
+  sessions[key] = {sess, mb:(got/1e6).toFixed(1)};
+  return sessions[key];
+}
+
+/* ---------- preprocessing (mirrors the PyTorch repo exactly) ---------- */
+function draw224(img){
+  const c = document.createElement("canvas"); c.width=c.height=224;
+  c.getContext("2d").drawImage(img,0,0,224,224);
+  return c.getContext("2d").getImageData(0,0,224,224);
+}
+function shadesOfGray(d){ // p=6, as in skin_convnext.py
+  const p=6, illum=[0,0,0], n=224*224;
+  for(let i=0;i<d.data.length;i+=4) for(let ch=0;ch<3;ch++)
+    illum[ch]+=Math.pow(d.data[i+ch]/255,p);
+  const il=illum.map(v=>Math.pow(v/n+1e-8,1/p)), mean=(il[0]+il[1]+il[2])/3;
+  const gain=il.map(v=>mean/Math.max(v,1e-8));
+  for(let i=0;i<d.data.length;i+=4) for(let ch=0;ch<3;ch++)
+    d.data[i+ch]=Math.min(255,Math.max(0,d.data[i+ch]*gain[ch]));
+  return d;
+}
+function viewPixels(base, view){ // returns RGBA array transformed like torch flip/rot90
+  const S=224, out=new Uint8ClampedArray(base.data.length);
+  for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+    let sx=x, sy=y;
+    if(view==="h") sx=S-1-x; else if(view==="v") sy=S-1-y;
+    else if(view==="hv"){sx=S-1-x;sy=S-1-y;}
+    else if(view==="r90"){sx=y;sy=S-1-x;} // torch.rot90 k=1 on (H,W)
+    const si=(sy*S+sx)*4, di=(y*S+x)*4;
+    out[di]=base.data[si];out[di+1]=base.data[si+1];out[di+2]=base.data[si+2];out[di+3]=255;
+  }
+  return out;
+}
+const MEAN=[0.485,0.456,0.406], STD=[0.229,0.224,0.225];
+function toTensor(pixelsList, m){
+  const S=224, ch = m.gray?1:3, N=pixelsList.length;
+  const data=new Float32Array(N*ch*S*S);
+  pixelsList.forEach((px,n)=>{
+    for(let i=0;i<S*S;i++){
+      if(m.gray){
+        const g=(0.299*px[i*4]+0.587*px[i*4+1]+0.114*px[i*4+2]);
+        data[n*S*S+i]=(2*(g/255)-1)*1024; // torchxrayvision normalize(maxval=255)
+      } else for(let c=0;c<3;c++)
+        data[n*3*S*S+c*S*S+i]=((px[i*4+c]/255)-MEAN[c])/STD[c];
+    }
+  });
+  return new ort.Tensor("float32",data,[N,ch,S,S]);
+}
+const softmax=a=>{const mx=Math.max(...a),e=a.map(v=>Math.exp(v-mx)),s=e.reduce((x,y)=>x+y,0);return e.map(v=>v/s);};
+const sigmoid=a=>a.map(v=>1/(1+Math.exp(-v)));
+
+async function runModel(key, pixelsList){
+  const m=MODS[key], {sess}=await loadSession(key);
+  const out=await sess.run({input:toTensor(pixelsList,m)});
+  const logits=out.logits.data, C=m.classes.length, D=m.outDim||C, rows=[];
+  for(let n=0;n<pixelsList.length;n++){
+    const row=Array.from(logits.slice(n*D,n*D+C));
+    rows.push(m.kind==="sigmoid"?sigmoid(row):softmax(row));
+  }
+  return rows;
+}
+
+async function analyse(){
+  const m=MODS[cur]; if(!m.file||!imgEl) return;
+  $("runBtn").disabled=true; $("results").style.display="none";
+  try{
+    const t0=performance.now();
+    let base=draw224(imgEl); if(m.sog) base=shadesOfGray(base);
+    setStatus(`<span class="spin"></span>Running ${m.model} locally (TTA ×${m.tta.length})…`);
+    const views=m.tta.map(v=>viewPixels(base,v));
+    const rows=await runModel(cur,views);
+    let probs=m.classes.map((_,i)=>rows.reduce((s,r)=>s+r[i],0)/rows.length);
+    let note="";
+    if(m.contested){ // val-locked contested-zone rule, t=0.40 (skin_convnext.py)
+      const {mel,nv,t}=m.contested;
+      const top2=[...probs.keys()].sort((a,b)=>probs[b]-probs[a]).slice(0,2);
+      if(top2.includes(mel)&&top2.includes(nv)){
+        const frac=probs[mel]/(probs[mel]+probs[nv]+1e-12);
+        const pred=frac>=t?mel:nv, argmax=top2[0];
+        if(pred!==argmax){ [probs[argmax],probs[pred]]=[probs[pred],probs[argmax]];
+          note=" Contested-zone rule (t=0.40) applied to melanoma vs nevus, as shipped in the repo."; }
+      }
+    }
+    const order=[...probs.keys()].sort((a,b)=>probs[b]-probs[a]);
+    const top=order[0], ms=Math.round(performance.now()-t0);
+    lastResult={mod:cur,probs,top,ms,note};
+    showResult(m,probs,order,top,ms,note);
+    await saliency(m,base,probs,top);
+  }catch(e){ console.error(e); setStatus("Analysis failed: "+e.message+" — try a JPG/PNG image, or reload.",true); }
+  $("runBtn").disabled=false;
+}
+
+function showResult(m,probs,order,top,ms,note){
+  $("results").style.display="block";
+  $("viewImg").src=imgEl.src;
+  $("verdictLab").textContent=m.classes[top];
+  $("verdictConf").textContent=(probs[top]*100).toFixed(1)+"%";
+  $("verdictSub").textContent=m.kind==="sigmoid"?"highest pathology score (multi-label, scores need not sum to 100%)":"model confidence";
+  $("bars").innerHTML=order.map(i=>`
+    <div class="bar ${i===top?'top':''}"><span class="nm" title="${m.classes[i]}">${m.classes[i]}</span>
+    <span class="track"><span class="fill" data-w="${(probs[i]*100).toFixed(1)}"></span></span>
+    <span class="pc">${(probs[i]*100).toFixed(1)}%</span></div>`).join("");
+  requestAnimationFrame(()=>document.querySelectorAll(".fill").forEach(f=>f.style.width=f.dataset.w+"%"));
+  const mb=sessions[cur]?sessions[cur].mb:"?";
+  $("runMeta").textContent=`${m.model} · ${m.data} · ${m.accNote}. Model ${mb} MB (int8 ONNX, lazy-loaded). `+
+    `Inference + TTA ×${m.tta.length} took ${ms} ms on this device.${note}`;
+  $("reportText").textContent=buildReport(m,probs,order,top);
+  setStatus("Done — computed entirely on this device. Educational demo only, not a diagnosis.");
+  $("results").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function buildReport(m,probs,order,top){
+  const d=new Date().toLocaleString();
+  const lines=order.map(i=>`  - ${m.classes[i]}: ${(probs[i]*100).toFixed(1)}%`).join("\n");
+  return `MedVision AI — Educational Analysis Report
+Modality: ${m.name} (${m.model}, ${m.data})
+Image: ${imgName||"uploaded image"} · Generated: ${d}
+Inference: in-browser ONNX (int8), TTA x${m.tta.length}
+
+Top prediction: ${m.classes[top]} (${(probs[top]*100).toFixed(1)}%)
+All class scores:
+${lines}
+
+Model test performance (repo-verified): ${m.accNote}.
+
+DISCLAIMER: Educational demo only. This is NOT a medical diagnosis
+and NOT a medical device. Findings must be reviewed by a qualified
+healthcare professional before any clinical decision.`;
+}
+
+async function saliency(m,base,probs,top){
+  const G=6,S=224,cell=S/G;
+  $("heatNote").innerHTML='<span class="spin"></span>Computing occlusion saliency…';
+  const batch=[];
+  for(let gy=0;gy<G;gy++)for(let gx=0;gx<G;gx++){
+    const px=new Uint8ClampedArray(base.data);
+    for(let y=Math.floor(gy*cell);y<(gy+1)*cell;y++)
+      for(let x=Math.floor(gx*cell);x<(gx+1)*cell;x++){
+        const i=(y*S+x)*4; px[i]=px[i+1]=px[i+2]=128; px[i+3]=255; }
+    batch.push(px);
+  }
+  try{
+    const rows=await runModel(cur,batch);
+    const drops=rows.map(r=>Math.max(0,probs[top]-r[top]));
+    const mx=Math.max(...drops,1e-6);
+    const c=$("heat"),ctx=c.getContext("2d");
+    const small=document.createElement("canvas");small.width=small.height=G;
+    const sctx=small.getContext("2d"),id=sctx.createImageData(G,G);
+    drops.forEach((v,i)=>{const h=v/mx;
+      id.data[i*4]=255; id.data[i*4+1]=Math.round(200*(1-h)); id.data[i*4+2]=40;
+      id.data[i*4+3]=Math.round(230*Math.pow(h,0.7));});
+    sctx.putImageData(id,0,0);
+    ctx.clearRect(0,0,S,S); ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(small,0,0,S,S);
+    c.style.display=""; $("heatToggle").textContent="Hide heatmap";
+    $("heatNote").textContent="Occlusion saliency (6×6 grid, single view): each region was masked and the "+
+      "scan re-scored; brighter = masking it reduced the top prediction most. Honest label: this is "+
+      "occlusion saliency, not Grad-CAM.";
+  }catch(e){ $("heatNote").textContent="Saliency unavailable on this device ("+e.message+"). Prediction above is unaffected."; }
+}
+
+/* ---------- wiring ---------- */
+function setImage(src,name){
+  const im=new Image();
+  im.onload=()=>{ imgEl=im; imgName=name;
+    $("runBtn").disabled=!MODS[cur].file; $("clearBtn").disabled=false;
+    setStatus(`Image ready (${name}). Press “Analyse scan”.`); };
+  im.onerror=()=>setStatus("Could not read that image. Use JPG or PNG.",true);
+  im.src=src;
+}
+const drop=$("drop"), file=$("file");
+drop.onclick=()=>file.click();
+drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")file.click();};
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];
+  if(f) setImage(URL.createObjectURL(f),f.name);});
+file.onchange=()=>{const f=file.files[0]; if(f) setImage(URL.createObjectURL(f),f.name);};
+$("sampleBtn").onclick=()=>setImage(MODS[cur].sample,"synthetic-sample-"+cur+".jpg");
+$("runBtn").onclick=analyse;
+$("clearBtn").onclick=()=>{imgEl=null;imgName="";$("results").style.display="none";
+  $("runBtn").disabled=true;$("clearBtn").disabled=true;file.value="";
+  setStatus("Cleared. Add another image or use the synthetic sample.");};
+$("heatToggle").onclick=()=>{const c=$("heat"),off=c.style.display==="none";
+  c.style.display=off?"":"none";$("heatToggle").textContent=off?"Hide heatmap":"Show heatmap";};
+$("dlTxt").onclick=()=>{ if(!lastResult) return;
+  const blob=new Blob([$("reportText").textContent],{type:"text/plain"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="medvision-report-"+lastResult.mod+".txt";a.click(); };
+renderMods(); selectMod("brain");
+</script>
+</body>
+</html>
