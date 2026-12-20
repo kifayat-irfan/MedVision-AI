@@ -5,6 +5,8 @@
 [![SenseNova](https://img.shields.io/badge/AI-SenseNova-purple)](https://token.sensenova.ai/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
+**🚀 [Try the live demo](https://medvision-ai-tau.vercel.app)** — runs 100% in your browser (ONNX), your image never leaves your device.
+
 > ⚠️ **Disclaimer:** This is an educational demo project. The AI-generated analysis is a *second-opinion-style draft*,
 > **not a medical diagnosis** and not a medical device. Do not use it for clinical decisions.
 
