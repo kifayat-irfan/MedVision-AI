@@ -1,0 +1,7 @@
+.git
+Dockerfile
+docker-compose.yml
+.dockerignore
+nginx.conf
+vercel.json
+README.md
