@@ -96,3 +96,19 @@ styles.py       # Custom UI styling
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Run with Docker
+
+```bash
+cp .env.example .env   # optional: add SENSENOVA_API_KEY / Supabase keys
+docker compose up --build
+```
+
+Then open http://localhost:8501 — the Streamlit app with the local PyTorch
+CNN models (CPU-only torch wheels, non-root container user, healthcheck on
+`/_stcore/health`). Secrets are passed via environment variables and turned
+into Streamlit secrets at container start; nothing is baked into the image.
+The public browser-ONNX demo linked from the portfolio is hosted on Vercel;
+this image runs the full Streamlit application on any Docker host.
+
+Educational demo — not a medical device.

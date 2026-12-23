@@ -1,0 +1,14 @@
+.git
+.venv
+.venv-test
+__pycache__
+.pytest_cache
+.env
+.streamlit/secrets.toml
+data/
+notebooks-kaggle/
+tests/
+scripts/
+models/*backup*
+models/*_r3*
+*.md
